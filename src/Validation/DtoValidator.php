@@ -155,7 +155,14 @@ final class DtoValidator
         if ($dto->TableNumber <= 0) {
             $messages[] = "TableNumber ({$dto->TableNumber}) must be greater than zero.";
         }
-        $rounds = $dto->Rounds ?? [];
+        if ($dto->Rounds === null) {
+            // Every check below reads the rounds. Without them there is nothing more to say about the table.
+            $messages[] = "Table '{$dto->SectionLetters}{$dto->TableNumber}' has no Rounds: the property is missing. "
+                . 'A table without rounds must have an empty array.';
+            $dto->ValidationMessages = $messages;
+            return false;
+        }
+        $rounds = $dto->Rounds;
         $roundNumbers = array_map(static fn (RoundDTO $round): int => $round->RoundNumber, $rounds);
         sort($roundNumbers);
         if ($roundNumbers !== []) {
@@ -248,6 +255,11 @@ final class DtoValidator
             }
             $dto->ValidationMessages = $messages;
             return $messages === [];
+        }
+        if ($dto->Tables === null) {
+            // An update is compared with the stored movement table by table: a missing array is not an empty one.
+            $messages[] = 'Tables is missing. An update that is not a deletion must have its tables; '
+                . 'a section without tables must have an empty array.';
         }
         if ($dto->ScoringGroupNumber <= 0) {
             $messages[] = "ScoringGroupNumber ({$dto->ScoringGroupNumber}) must be greater than zero.";
@@ -787,6 +799,12 @@ final class DtoValidator
         }
         if ($dto->RoundNumber <= 0) {
             $messages[] = "RoundNumber ({$dto->RoundNumber}) must be greater than zero.";
+        }
+        if ($dto->Hour < 0 || $dto->Hour > 23) {
+            $messages[] = "Invalid Hour ({$dto->Hour}). Valid values are 0 to 23.";
+        }
+        if ($dto->Minute < 0 || $dto->Minute > 59) {
+            $messages[] = "Invalid Minute ({$dto->Minute}). Valid values are 0 to 59.";
         }
         if ($dto->Status <= 0 || $dto->Status > 4) {
             $messages[] = "Invalide Status:({$dto->Status}). Valid values are 1,2,3 or 4.";
